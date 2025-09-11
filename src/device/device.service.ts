@@ -4,7 +4,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Device } from '@prisma/client';
 import { DeviceGateway } from './device.gateway';
 
-
 @Injectable()
 export class DeviceService {
   constructor(
@@ -34,18 +33,15 @@ export class DeviceService {
   }
 
   async findById(deviceId: string): Promise<Device | null> {
-    return this.prisma.device.findUnique({
-      where: { deviceId },
-    });
+    return this.prisma.device.findUnique({ where: { deviceId } });
   }
 
-async update(deviceId: string, data: any): Promise<Device> {
+  async update(deviceId: string, data: any): Promise<Device> {
     const updated = await this.prisma.device.update({
       where: { deviceId },
       data,
     });
 
-    // Agar `lock` o'zgargan bo'lsa, qurilmaga xabar jo'natamiz
     if ('lock' in data) {
       this.deviceGateway.notifyLock(deviceId, data.lock);
     }

@@ -1,44 +1,50 @@
-import { WebSocketGateway, WebSocketServer, SubscribeMessage, OnGatewayConnection, OnGatewayDisconnect } from '@nestjs/websockets';
+// src/device/device.gateway.ts
+import { Injectable, OnModuleInit } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 
-@WebSocketGateway({ cors: true })
-export class DeviceGateway implements OnGatewayConnection, OnGatewayDisconnect {
-  @WebSocketServer() server: Server;
+@Injectable()
+export class DeviceGateway implements OnModuleInit {
+  server: Server;
 
   // Qurilmalar ro'yxati (socket.id -> deviceId)
   private clients = new Map<string, string>();
 
-  handleConnection(client: Socket) {
-    console.log(`🔌 Client connected: ${client.id}`);
-  }
+  onModuleInit() {
+    if (this.server) {
+      this.server.on('connection', (client: Socket) => {
+        console.log(`🔌 Client connected: ${client.id}`);
 
-  handleDisconnect(client: Socket) {
-    this.clients.delete(client.id);
-    console.log(`🔌 Client disconnected: ${client.id}`);
-  }
+        client.on('register', (data: { deviceId: string }) => {
+          this.clients.set(client.id, data.deviceId);
+          client.emit('registered', { success: true });
+          console.log(`📱 Qurilma ro'yxatdan o'tdi: ${data.deviceId}`);
+        });
 
-// device.gateway.ts
-@SubscribeMessage('register')
-handleRegister(client: Socket, data: { deviceId: string }) {
-  this.clients.set(client.id, data.deviceId);
-  client.emit('registered', { success: true });
-}
-
-notifyLock(deviceId: string, lock: boolean) {
-  for (const [id, idOnDevice] of this.clients.entries()) {
-    if (idOnDevice === deviceId) {
-      this.server.to(id).emit('lock', { lock }); // socketga jo'nat
-      return;
+        client.on('disconnect', () => {
+          this.clients.delete(client.id);
+          console.log(`🔌 Client disconnected: ${client.id}`);
+        });
+      });
     }
   }
-}
 
-notifyRequestLocation(deviceId: string, request: boolean) {
-  for (const [id, idOnDevice] of this.clients.entries()) {
-    if (idOnDevice === deviceId) {
-      this.server.to(id).emit('request_location', { request }); // socketga jo'nat
-      return;
+  notifyLock(deviceId: string, lock: boolean) {
+    for (const [id, idOnDevice] of this.clients.entries()) {
+      if (idOnDevice === deviceId) {
+        this.server.to(id).emit('lock', { lock });
+        console.log(`🔒 Lock jo'natildi: ${deviceId} → ${lock}`);
+        return;
+      }
     }
   }
-}
+
+  notifyRequestLocation(deviceId: string, request: boolean) {
+    for (const [id, idOnDevice] of this.clients.entries()) {
+      if (idOnDevice === deviceId) {
+        this.server.to(id).emit('request_location', { request });
+        console.log(`📍 Location so'rovi: ${deviceId} → ${request}`);
+        return;
+      }
+    }
+  }
 }

@@ -1,36 +1,29 @@
+// main.ts
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import * as os from 'os';
+import { IoAdapter } from '@nestjs/platform-socket.io';
+import * as socketIo from 'socket.io';
+import { DeviceGateway } from './device/device.gateway';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  const port = process.env.PORT ?? 3000;
 
-  // 0.0.0.0 orqali barcha interfeyslarni tinglash
-  await app.listen(port, '0.0.0.0');
+  // Socket.IO serverni alohida portda ishga tushirish
+  const httpServer = app.getHttpServer();
+  const wsServer = new socketIo.Server(httpServer, {
+    cors: {
+      origin: ['https://sudariza.uz', 'http://localhost:3000'],
+      credentials: true,
+    },
+    path: '/socket/',
+  });
 
-  // IP manzillarni olish
-  const networkInterfaces = os.networkInterfaces();
-  const addresses: string[] = [];
+  app.useWebSocketAdapter(new IoAdapter(app));
 
-  for (const iface of Object.values(networkInterfaces)) {
-    if (!iface) continue;
-    for (const details of iface) {
-      if (details.family === 'IPv4' && !details.internal) {
-        addresses.push(details.address);
-      }
-    }
-  }
+  // Gateway-larga WebSocket serverini uzatish
+  const deviceGateway = app.get(DeviceGateway);
+  deviceGateway.server = wsServer;
 
-  console.log(`🚀 Server ishga tushdi:`);
-  console.log(`   ➡ Local:    http://localhost:${port}`);
-  if (addresses.length > 0) {
-    addresses.forEach((ip) => {
-      console.log(`   ➡ Network:  http://${ip}:${port}`);
-    });
-  } else {
-    console.log('⚠️ Tashqi IP topilmadi.');
-  }
+  await app.listen(3000, '0.0.0.0');
 }
-
 bootstrap();

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Test WebSocket</title>
+</head>
+<body>
+  <h1>Backend Test Paneli</h1>
+  <input type="text" id="deviceId" placeholder="Qurilma ID" value="361290341c3f5047"><br><br>
+
+  <button onclick="sendLock(true)">🔒 Blokla</button>
+  <button onclick="sendLock(false)">🔓 Och</button><br><br>
+
+  <button onclick="sendLocation()">📍 Joylashuv so'rash</button>
+
+  <script>
+    const socket = new WebSocket("ws://217.114.15.186:8080");
+
+    socket.onopen = () => console.log("WebSocket ulandi");
+
+    function sendLock(lock) {
+      const deviceId = document.getElementById("deviceId").value;
+      fetch(`https://sudariza.uz/api/devices/${deviceId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lock })
+      }).then(res => res.json()).then(console.log);
+    }
+
+    function sendLocation() {
+      const deviceId = document.getElementById("deviceId").value;
+      fetch(`https://sudariza.uz/api/devices/${deviceId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ request_location: true })
+      }).then(res => res.json()).then(console.log);
+    }
+  </script>
+</body>
+</html>

@@ -17,30 +17,28 @@ export class DeviceGateway implements OnGatewayConnection, OnGatewayDisconnect {
     console.log(`🔌 Client disconnected: ${client.id}`);
   }
 
-  @SubscribeMessage('register')
-  handleRegister(client: Socket, data: { deviceId: string }) {
-    this.clients.set(client.id, data.deviceId);
-    console.log(`📱 Qurilma ro'yxatdan o'tdi: ${data.deviceId}`);
-    client.emit('registered', { success: true });
-  }
+// device.gateway.ts
+@SubscribeMessage('register')
+handleRegister(client: Socket, data: { deviceId: string }) {
+  this.clients.set(client.id, data.deviceId);
+  client.emit('registered', { success: true });
+}
 
-  // Serverdan "blokla" degan buyruq jo'natish
-  notifyLock(deviceId: string, lock: boolean) {
-    for (const [id, idOnDevice] of this.clients.entries()) {
-      if (idOnDevice === deviceId) {
-        this.server.to(id).emit('lock', { lock });
-        return;
-      }
+notifyLock(deviceId: string, lock: boolean) {
+  for (const [id, idOnDevice] of this.clients.entries()) {
+    if (idOnDevice === deviceId) {
+      this.server.to(id).emit('lock', { lock }); // socketga jo'nat
+      return;
     }
   }
+}
 
-  // Serverdan "joylashuv so'rash" degan buyruq jo'natish
-  notifyRequestLocation(deviceId: string, request: boolean) {
-    for (const [id, idOnDevice] of this.clients.entries()) {
-      if (idOnDevice === deviceId) {
-        this.server.to(id).emit('request_location', { request_location: request });
-        return;
-      }
+notifyRequestLocation(deviceId: string, request: boolean) {
+  for (const [id, idOnDevice] of this.clients.entries()) {
+    if (idOnDevice === deviceId) {
+      this.server.to(id).emit('request_location', { request }); // socketga jo'nat
+      return;
     }
   }
+}
 }

@@ -9,7 +9,7 @@ import { PrismaService } from './prisma/prisma.service';
 
 @Module({
   imports: [DeviceModule],
-  controllers: [AppController,DeviceController],
-  providers: [AppService,DeviceGateway,DeviceService,PrismaService],
+  controllers: [AppController,],
+  providers: [AppService,],
 })
 export class AppModule {}

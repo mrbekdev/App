@@ -1,12 +1,17 @@
 // src/device/device.service.ts
-import { Injectable } from '@nestjs/common';
+import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Device } from '@prisma/client';
+import { DeviceGateway } from './device.gateway';
 
 
 @Injectable()
 export class DeviceService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Inject(forwardRef(() => DeviceGateway))
+    private deviceGateway: DeviceGateway,
+  ) {}
 
   async register(data: any): Promise<Device> {
     return this.prisma.device.upsert({
@@ -34,10 +39,21 @@ export class DeviceService {
     });
   }
 
-  async update(deviceId: string, data: any): Promise<Device> {
-    return this.prisma.device.update({
+async update(deviceId: string, data: any): Promise<Device> {
+    const updated = await this.prisma.device.update({
       where: { deviceId },
       data,
     });
+
+    // Agar `lock` o'zgargan bo'lsa, qurilmaga xabar jo'natamiz
+    if ('lock' in data) {
+      this.deviceGateway.notifyLock(deviceId, data.lock);
+    }
+
+    if ('request_location' in data) {
+      this.deviceGateway.notifyRequestLocation(deviceId, data.request_location);
+    }
+
+    return updated;
   }
 }

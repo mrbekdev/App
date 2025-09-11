@@ -1,39 +1,62 @@
 <!DOCTYPE html>
-<html>
+<html lang="uz">
 <head>
-  <title>Test WebSocket</title>
+  <meta charset="UTF-8" />
+  <title>Test Panel</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    input, button { margin: 5px; padding: 10px; font-size: 16px; }
+  </style>
 </head>
 <body>
-  <h1>Backend Test Paneli</h1>
-  <input type="text" id="deviceId" placeholder="Qurilma ID" value="361290341c3f5047"><br><br>
 
-  <button onclick="sendLock(true)">🔒 Blokla</button>
-  <button onclick="sendLock(false)">🔓 Och</button><br><br>
+  <h1>🔐 Qurilmani Boshqarish Paneli</h1>
+  <label>Qurilma ID: <input type="text" id="deviceId" placeholder="Masalan: ABCD1234"></label><br>
 
-  <button onclick="sendLocation()">📍 Joylashuv so'rash</button>
+  <button onclick="sendCommand('lock', true)">🔒 Blokla</button>
+  <button onclick="sendCommand('lock', false)">🔓 Och</button><br><br>
+
+  <button onclick="sendCommand('request_location', true)">📍 Joylashuv so'rash</button>
+
+  <hr>
+  <div id="status">WebSocket ulanmoqda...</div>
 
   <script>
-    const socket = new WebSocket("ws://217.114.15.186:8080");
+    const socket = new WebSocket("https://sudariza.uz/socket");
 
-    socket.onopen = () => console.log("WebSocket ulandi");
+    socket.onopen = () => {
+      document.getElementById("status").innerHTML = "<b>🟢 WebSocket ulandi</b>";
+    };
 
-    function sendLock(lock) {
-      const deviceId = document.getElementById("deviceId").value;
+    socket.onerror = (err) => {
+      document.getElementById("status").innerHTML = `<b>🔴 Xato: ${err.message}</b>`;
+    };
+
+    socket.onclose = () => {
+      document.getElementById("status").innerHTML = "🟡 WebSocket uzildi. Qayta ulanish...";
+      setTimeout(() => location.reload(), 5000);
+    };
+
+    function sendCommand(key, value) {
+      const deviceId = document.getElementById("deviceId").value.trim();
+      if (!deviceId) return alert("Qurilma ID kiriting!");
+
       fetch(`https://sudariza.uz/api/devices/${deviceId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lock })
-      }).then(res => res.json()).then(console.log);
-    }
-
-    function sendLocation() {
-      const deviceId = document.getElementById("deviceId").value;
-      fetch(`https://sudariza.uz/api/devices/${deviceId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ request_location: true })
-      }).then(res => res.json()).then(console.log);
+        body: JSON.stringify({ [key]: value })
+      })
+      .then(res => res.json())
+      .then(data => {
+        console.log("Javob:", data);
+        alert(`${key} buyrug'i jo'natildi`);
+      })
+      .catch(err => {
+        console.error("Xato:", err);
+        alert("Serverga ulanib bo'lmadi");
+      });
     }
   </script>
+
 </body>
 </html>

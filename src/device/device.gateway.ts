@@ -6,8 +6,7 @@ import { Server, Socket } from 'socket.io';
 export class DeviceGateway implements OnModuleInit {
   server: Server;
 
-  // Qurilmalar ro'yxati (socket.id -> deviceId)
-  private clients = new Map<string, string>();
+  private clients = new Map<string, string>(); // socket.id -> deviceId
 
   onModuleInit() {
     if (this.server) {

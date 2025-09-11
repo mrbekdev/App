@@ -1,7 +1,6 @@
-// main.ts
+
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { IoAdapter } from '@nestjs/platform-socket.io';
 import * as socketIo from 'socket.io';
 import { DeviceGateway } from './device/device.gateway';
 
@@ -12,13 +11,11 @@ async function bootstrap() {
   const httpServer = app.getHttpServer();
   const wsServer = new socketIo.Server(httpServer, {
     cors: {
-      origin: ['https://sudariza.uz', 'http://localhost:3000'],
+      origin: true,
       credentials: true,
     },
-    path: '/socket/',
+    path: '/socket/', // Endpoint
   });
-
-  app.useWebSocketAdapter(new IoAdapter(app));
 
   // Gateway-larga WebSocket serverini uzatish
   const deviceGateway = app.get(DeviceGateway);

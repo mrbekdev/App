@@ -1,26 +1,25 @@
-
+// main.ts
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import * as socketIo from 'socket.io';
-import { DeviceGateway } from './device/device.gateway';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { IoAdapter } from '@nestjs/platform-socket.io';
+import * as express from 'express';
+import { join } from 'path';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  // Socket.IO serverni alohida portda ishga tushirish
-  const httpServer = app.getHttpServer();
-  const wsServer = new socketIo.Server(httpServer, {
-    cors: {
-      origin: true,
-      credentials: true,
-    },
-    path: '/socket/', // Endpoint
+  app.enableCors({
+    origin: true,
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+    credentials: true,
   });
 
-  // Gateway-larga WebSocket serverini uzatish
-  const deviceGateway = app.get(DeviceGateway);
-  deviceGateway.server = wsServer;
+  // WebSocket adapter
+  app.useWebSocketAdapter(new IoAdapter(app));
 
-  await app.listen(3000, '0.0.0.0');
+  const port = process.env.PORT || 3000;
+  await app.listen(port, '0.0.0.0');
+  console.log(`Server ${port}-portda ishga tushdi`);
 }
 bootstrap();
